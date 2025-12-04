@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Volume com Gravidade + Sorteio</title>
+<style>
+    body {
+        font-family: Arial;
+        background: #0f1724;
+        color: #fff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+
+    .container {
+        text-align: center;
+        background: #111827;
+        padding: 25px;
+        border-radius: 12px;
+        width: 360px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+
+    .slider-area {
+        display: flex;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    .track {
+        width: 40px;
+        height: 260px;
+        background: #16202a;
+        border-radius: 20px;
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        padding-bottom: 5px;
+    }
+
+    .fill {
+        position: absolute;
+        width: 18px;
+        background: #00a2ff;
+        border-radius: 10px;
+        bottom: 5px;
+        height: 0px;
+        transition: height 0.06s linear;
+    }
+
+    .thumb {
+        position: absolute;
+        width: 45px;
+        height: 28px;
+        background: #00a2ff;
+        border-radius: 6px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 0px;
+        user-select: none;
+    }
+
+    button {
+        background: #00a2ff;
+        color: white;
+        font-size: 18px;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 10px;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+
+    input[type="file"] {
+        margin-top: 15px;
+        background: #1a2332;
+        padding: 10px;
+        border-radius: 8px;
+    }
+
+    .mensagem {
+        margin-top: 12px;
+        color: #ffff;
+        font-weight: bold;
+        min-height: 20px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🎵 SufferPlayer</h2>
+    <p>Faça upload de uma música e tente manter o volume!</p>
+
+    <input type="file" id="fileInput" accept="audio/*">
+
+    <div class="slider-area">
+        <div class="track" id="track">
+            <div class="fill" id="fill"></div>
+            <div class="thumb" id="thumb">0</div>
+        </div>
+    </div>
+
+    <button id="btnMais">+ Aumentar Volume</button>
+    <button id="btnSorteio">🎲 Parar de Clicar</button>
+
+    <div class="mensagem" id="mensagem"></div>
+</div>
+
+<script>
+    let audio = null;
+    let volume = 0;
+    let sorteiosAcima60 = 0;
+    let gravidadeAtiva = true;
+
+    const gravidade = 0.35;
+
+    const track = document.getElementById("track");
+    const fill = document.getElementById("fill");
+    const thumb = document.getElementById("thumb");
+    const btnMais = document.getElementById("btnMais");
+    const btnSorteio = document.getElementById("btnSorteio");
+    const mensagem = document.getElementById("mensagem");
+
+    function atualizarUI() {
+        const trackHeight = 260 - 10;
+        const px = (volume / 100) * trackHeight;
+
+        fill.style.height = px + "px";
+        thumb.style.bottom = (px + 5) + "px";
+        thumb.textContent = Math.round(volume);
+    }
+
+    // gravidade puxando para baixo
+    setInterval(() => {
+        if (gravidadeAtiva && volume > 0) {
+            volume -= gravidade;
+            if (volume < 0) volume = 0;
+            if (audio) audio.volume = volume / 100;
+            atualizarUI();
+        }
+    }, 50);
+
+    // botão +
+    btnMais.addEventListener("click", () => {
+        if (!gravidadeAtiva) return;
+        volume += 7;
+        if (volume > 100) volume = 100;
+
+        if (audio) audio.volume = volume / 100;
+        atualizarUI();
+    });
+
+    // botão de sorteio
+    btnSorteio.addEventListener("click", () => {
+        const numero = Math.floor(Math.random() * 101);
+
+        gravidadeAtiva = false; // parar a gravidade
+        mensagem.textContent = "Número sorteado: " + numero;
+
+        // regra do volume acima de 60
+        if (numero > 60) {
+            sorteiosAcima60++;
+
+            if (sorteiosAcima60 <= 5) {
+                mensagem.textContent += " — Acho melhor você não escutar tão alto 😬";
+                volume = 10; // força para 10
+            } else {
+                volume = numero; // permite ficar alto
+            }
+        } else {
+            volume = numero;
+        }
+
+        if (audio) audio.volume = volume / 100;
+        atualizarUI();
+    });
+
+    // upload do áudio
+    document.getElementById("fileInput").addEventListener("change", function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            if (audio) audio.pause();
+
+            audio = new Audio(URL.createObjectURL(file));
+            audio.loop = true;
+            audio.volume = volume / 100;
+            audio.play();
+        }
+    });
+</script>
+
+</body>
+</html>
